@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "strict": true,
+    // noUncheckedIndexedAccess is deliberately off: this code was written and
+    // tested without it, and the three places it flags are provably safe
+    // (a bounds-guarded byte index, and a YYYY-MM-DD split). Turning it on
+    // would mean adding non-null assertions to working, covered logic.
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}
