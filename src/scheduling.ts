@@ -40,13 +40,32 @@ export interface Schedule {
   closed: string[];
 }
 
+/*
+ * A note on `timeZone: zone` below, which looks redundant.
+ *
+ * It is load-bearing. These helpers used to name the parameter `timeZone` and
+ * pass it to Intl with the ES6 shorthand `{ timeZone, ... }`. That is correct
+ * TypeScript and correct JavaScript, and it shipped a production-only
+ * ReferenceError: SWC inlined `localDayOfWeek` into `openSlots`, renamed the
+ * parameter to `d` at every ordinary use -- `f(g,d)`, `e(l,o,w,g,j,d)` -- and
+ * left the shorthand standing as the literal name `timeZone`, which no longer
+ * existed in that scope. Slots then failed with
+ * `ReferenceError: timeZone is not defined` in production only; the source,
+ * tsc, and every unminified test pass, because the bug is created by the
+ * minifier.
+ *
+ * Naming the parameter `zone` makes the shorthand impossible to write, so the
+ * property is always emitted explicitly and the inliner has nothing to drop.
+ * Do not "simplify" these back to shorthand.
+ */
+
 /**
  * How far the zone's wall clock is ahead of UTC at a given instant, in ms.
  * Negative west of Greenwich.
  */
-export function zoneOffsetMs(utcMs: number, timeZone: string): number {
+export function zoneOffsetMs(utcMs: number, zone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
+    timeZone: zone,
     hour12: false,
     year: "numeric",
     month: "2-digit",
@@ -86,17 +105,17 @@ export function wallTimeToUtc(
   day: number,
   hour: number,
   minute: number,
-  timeZone: string,
+  zone: string,
 ): number {
   const guess = Date.UTC(year, month - 1, day, hour, minute);
-  const once = guess - zoneOffsetMs(guess, timeZone);
-  return guess - zoneOffsetMs(once, timeZone);
+  const once = guess - zoneOffsetMs(guess, zone);
+  return guess - zoneOffsetMs(once, zone);
 }
 
 /** The local calendar date, as YYYY-MM-DD, that an instant falls on in a zone. */
-export function localDateKey(utcMs: number, timeZone: string): string {
+export function localDateKey(utcMs: number, zone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
+    timeZone: zone,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -107,8 +126,10 @@ export function localDateKey(utcMs: number, timeZone: string): string {
 }
 
 /** The day of week (0 = Sunday) an instant falls on in a zone. */
-export function localDayOfWeek(utcMs: number, timeZone: string): number {
-  const name = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(new Date(utcMs));
+export function localDayOfWeek(utcMs: number, zone: string): number {
+  const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "short" }).format(
+    new Date(utcMs),
+  );
   return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(name);
 }
 
@@ -202,9 +223,9 @@ export function openSlots(schedule: Schedule, busy: Interval[], now: number): nu
 }
 
 /** Human label for a slot, rendered in whichever zone the reader is in. */
-export function formatSlot(utcMs: number, timeZone: string, locale = "en-GB"): string {
+export function formatSlot(utcMs: number, zone: string, locale = "en-GB"): string {
   return new Intl.DateTimeFormat(locale, {
-    timeZone,
+    timeZone: zone,
     weekday: "long",
     day: "numeric",
     month: "long",
